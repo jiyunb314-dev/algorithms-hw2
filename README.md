@@ -50,3 +50,40 @@ docker compose exec lab bash
 ```
 
 **이후 모든 `docker compose` 명령은 이 폴더에서 칩니다.**
+
+---
+
+## 과제2 결과 (이 저장소)
+
+| 파일 | 내용 |
+| --- | --- |
+| `SPEC.md` | 에이전트 초안을 직접 고친 명세. 7절에 고친 것 요약 |
+| `PLAN.md` | 구현 계획 (초안의 dict, 해시값 코드, 테스트 순서를 고침) |
+| `.github/copilot-instructions.md` | 에이전트가 요청마다 읽는 규칙 파일 |
+| `src/base62.py` | base62 `encode` / `decode` |
+| `src/hash_table.py` | 개별 체이닝 `HashTable` (호너 해시, 연결 리스트, 소수 크기로 늘리기) |
+| `src/linear_probing.py` | 과제: 선형 탐지 `LinearProbingTable` (같은 인터페이스, 지운 자리 표시) |
+| `src/shortener.py` | 단축기. 코드 = 일련번호의 base62, 테이블은 바꿔 끼울 수 있음 |
+| `src/server.py` | `http.server` 웹 서비스. `/`, `/table`, `/linear`, `/linear/table` |
+| `tests/` | 107개 테스트. 단축기 테스트는 두 테이블 모두에서 돈다. `test_rules.py` 는 `src/` 의 dict·set·hash() 사용을 잡는다 |
+| `experiments/probe_experiment.py` | 6단계: 체이닝, 적재율 0.25~4 → `results.csv`, `probe_chaining.svg` |
+| `experiments/compare_experiment.py` | 과제: 체이닝 vs 선형 탐지, 적재율 0.1~0.95 → `results_compare.csv`, `compare.svg` |
+
+```sh
+make test         # 전체 테스트
+make serve        # http://localhost:8000  (Codespaces: 포트 탭에서 8000)
+make experiment   # 두 실험 모두 (약 10초)
+```
+
+### 실험 요약 (M = 4093, 무작위 URL)
+
+체이닝은 비교한 노드 수, 선형 탐지는 들여다본 칸 수(멈춘 빈 칸 포함)의 평균입니다.
+
+| 적재율 α | 체이닝 성공 | 체이닝 실패 | 선형 탐지 성공 (이론) | 선형 탐지 실패 (이론) |
+| --- | --- | --- | --- | --- |
+| 0.5 | 1.25 | 0.50 | 1.50 (1.50) | 2.53 (2.50) |
+| 0.7 | 1.35 | 0.70 | 2.18 (2.17) | 6.01 (6.06) |
+| 0.8 | 1.40 | 0.81 | 2.98 (3.00) | 12.43 (13.00) |
+| 0.9 | 1.45 | 0.91 | 5.37 (5.50) | 45.65 (50.50) |
+
+![비교 그래프](experiments/compare.svg)
