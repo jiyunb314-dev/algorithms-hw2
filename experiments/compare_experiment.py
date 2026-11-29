@@ -7,13 +7,12 @@
 - 체이닝은 비교한 노드 수, 선형 탐지는 들여다본 칸 수 (멈춘 빈 칸 포함)
 - 성공 탐색: 넣은 키 전부, 실패 탐색: 넣지 않은 URL 2000 개, 무작위 키를 바꿔 10번 평균
 - 이론값 (주제 08)
-    체이닝     성공 1 + α/2                 실패 α
-    선형 탐지  성공 (1/α)·ln(1/(1-α))       실패 1/(1-α)
+    체이닝     성공 1 + α/2            실패 α
+    선형 탐지  성공 (1 + 1/(1-α)) / 2  실패 (1 + 1/(1-α)²) / 2
 - 선형 탐지는 차 있는 칸이 이어진 덩어리(1차 군집)의 최대 길이와 평균 길이도 잰다.
 - 결과는 results_compare.csv 와 compare.svg
 """
 
-import math
 import os
 
 from common import HERE, unique_urls
@@ -32,9 +31,7 @@ def theory_chaining(a):
 
 
 def theory_linear(a):
-    if a == 0:
-        return 1.0, 1.0
-    return (1 / a) * math.log(1 / (1 - a)), 1 / (1 - a)
+    return (1 + 1 / (1 - a)) / 2, (1 + 1 / (1 - a) ** 2) / 2
 
 
 def run():
