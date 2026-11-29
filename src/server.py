@@ -9,7 +9,9 @@
     GET  /r/<코드>           원래 주소로 302 이동 (없는 코드는 404)
     GET  /table             체이닝 해시 테이블: 칸마다 연결 리스트, 노드마다 호너 해시 계산 근거
 
-짧은 링크의 주소는 요청의 Host 헤더로 만든다.
+짧은 링크의 주소는 X-Forwarded-Proto, X-Forwarded-Host 를 먼저 보고, 없으면 Host 를 본다.
+Codespaces 포트 포워딩 뒤에서는 Host 가 localhost:8000 이라서 Host 만 보면
+휴대폰에서 열리지 않는 링크가 만들어진다.
 """
 
 import argparse
@@ -49,12 +51,22 @@ def make_services():
     )
 
 
+def first_value(v):
+    """'a, b' 처럼 프록시가 여러 번 붙인 헤더 값에서 첫 값."""
+    if not v:
+        return ""
+    return v.split(",")[0].strip()
+
+
 def public_base(headers, fallback_port=8000):
-    """짧은 링크의 앞부분 (예: http://localhost:8000)."""
-    host = headers.get("Host")
+    """사용자가 실제로 연 주소의 앞부분 (예: https://xxx-8000.app.github.dev)."""
+    proto = first_value(headers.get("X-Forwarded-Proto")).lower()
+    if proto not in ("http", "https"):
+        proto = "http"
+    host = first_value(headers.get("X-Forwarded-Host")) or first_value(headers.get("Host"))
     if not host or any(c not in _HOST_CHARS for c in host):
         host = "localhost:%d" % fallback_port
-    return "http://" + host
+    return proto + "://" + host
 
 
 # ---- HTML -------------------------------------------------------------------

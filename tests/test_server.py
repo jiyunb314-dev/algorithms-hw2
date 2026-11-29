@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-from server import ShortenerServer  # noqa: E402
+from server import ShortenerServer, public_base  # noqa: E402
 
 
 class ServerTest(unittest.TestCase):
@@ -49,6 +49,24 @@ class ServerTest(unittest.TestCase):
         resp, _ = self.request("GET", "/r/0")
         self.assertEqual(resp.status, 302)
         self.assertEqual(resp.getheader("Location"), "https://www.yonsei.ac.kr")
+
+    def test_short_link_uses_forwarded_host(self):
+        # Codespaces 프록시 뒤: Host 는 localhost:8000, 실제 주소는 X-Forwarded-Host
+        headers = {
+            "X-Forwarded-Host": "fluffy-space-xyz-8000.app.github.dev",
+            "X-Forwarded-Proto": "https",
+        }
+        _, data = self.request("POST", "/shorten", {"url": "https://github.com"}, headers)
+        self.assertIn("https://fluffy-space-xyz-8000.app.github.dev/r/0", data)
+        self.assertNotIn("127.0.0.1:%d/r/0" % self.port, data)
+
+    def test_public_base(self):
+        self.assertEqual(public_base({"Host": "localhost:8000"}), "http://localhost:8000")
+        self.assertEqual(
+            public_base({"Host": "localhost:8000", "X-Forwarded-Host": "a-8000.app.github.dev, proxy",
+                         "X-Forwarded-Proto": "https"}),
+            "https://a-8000.app.github.dev")
+        self.assertEqual(public_base({"Host": "<bad>"}, 8000), "http://localhost:8000")
 
     def test_same_url_same_code(self):
         self.request("POST", "/shorten", {"url": "https://a.com"})
