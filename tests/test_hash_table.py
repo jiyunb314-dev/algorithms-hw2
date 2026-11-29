@@ -73,6 +73,23 @@ class TestHashTableBasics(unittest.TestCase):
         self.assertEqual(t.get("https://a.com"), "9")
         self.assertEqual(len(t), 1)
 
+    def test_empty_string_key(self):
+        t = HashTable()
+        t.put("", "x")
+        self.assertEqual(t.get(""), "x")
+
+    def test_non_string_key(self):
+        t = HashTable()
+        with self.assertRaises(TypeError):
+            t.put(42, "x")
+        self.assertNotIn(42, t)
+
+    def test_bad_options(self):
+        with self.assertRaises(ValueError):
+            HashTable(capacity=0)
+        with self.assertRaises(ValueError):
+            HashTable(max_load=0)
+
 
 class TestChaining(unittest.TestCase):
     def test_collisions_share_one_chain_in_order(self):
@@ -97,6 +114,13 @@ class TestChaining(unittest.TestCase):
             for n, k in enumerate(keys):
                 if n != victim:
                     self.assertEqual(t.get(k), k)
+
+    def test_remove_missing(self):
+        t = HashTable()
+        t.put("https://a.com", "0")
+        with self.assertRaises(KeyError):
+            t.remove("https://b.com")
+        self.assertEqual(len(t), 1)
 
 
 class TestResize(unittest.TestCase):

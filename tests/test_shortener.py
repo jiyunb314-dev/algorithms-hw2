@@ -5,7 +5,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 from hash_table import HashTable  # noqa: E402
-from shortener import Shortener  # noqa: E402
+from shortener import MAX_URL_LENGTH, Shortener  # noqa: E402
 
 
 class ShortenerCases:
@@ -72,11 +72,46 @@ class ShortenerCases:
             with self.assertRaises(ValueError):
                 s.shorten(bad)
 
+    def test_rejects_inner_whitespace_and_control(self):
+        s = self.make()
+        for bad in ("https://exa mple.com", "https://a.com/x\ty", "https://a.com/\x00", "https://a.com/\nb"):
+            with self.assertRaises(ValueError):
+                s.shorten(bad)
+
+    def test_strips_outer_whitespace(self):
+        s = self.make()
+        c1 = s.shorten("  https://a.com  ")
+        c2 = s.shorten("https://a.com")
+        self.assertEqual(c1, c2)
+        self.assertEqual(s.expand(c1), "https://a.com")
+
+    def test_length_limit(self):
+        s = self.make()
+        base = "https://a.com/"
+        ok = base + "x" * (MAX_URL_LENGTH - len(base))
+        too_long = ok + "x"
+        self.assertEqual(len(ok), 2048)
+        self.assertEqual(s.expand(s.shorten(ok)), ok)
+        with self.assertRaises(ValueError):
+            s.shorten(too_long)
+        self.assertEqual(len(s), 1)
+
     def test_scheme_case_and_trailing_slash(self):
         s = self.make()
         self.assertEqual(s.expand(s.shorten("HTTPS://Example.com")), "HTTPS://Example.com")
         # 끝의 / 하나라도 다르면 다른 URL로 본다
         self.assertNotEqual(s.shorten("https://a.com"), s.shorten("https://a.com/"))
+
+    def test_non_ascii_url(self):
+        s = self.make()
+        c = s.shorten("https://ko.wikipedia.org/wiki/해시_테이블")
+        self.assertEqual(s.expand(c), "https://ko.wikipedia.org/wiki/해시_테이블")
+
+    def test_rejected_url_does_not_use_a_code(self):
+        s = self.make()
+        with self.assertRaises(ValueError):
+            s.shorten("ftp://x.com")
+        self.assertEqual(s.shorten("https://x.com"), "0")
 
     def test_non_string(self):
         s = self.make()
@@ -97,6 +132,16 @@ class ShortenerCases:
         for bad in ("", "a-b", "!", "가", None):
             with self.assertRaises(KeyError):
                 s.expand(bad)
+
+    def test_leading_zero_code_is_not_an_alias(self):
+        s = self.make()
+        for i in range(3):
+            s.shorten("https://a%d.com" % i)
+        self.assertEqual(s.expand("1"), "https://a1.com")
+        with self.assertRaises(KeyError):
+            s.expand("01")
+        with self.assertRaises(KeyError):
+            s.expand("00")
 
     def test_empty_shortener(self):
         s = self.make()
