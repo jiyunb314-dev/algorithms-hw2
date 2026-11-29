@@ -5,11 +5,12 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 from hash_table import HashTable  # noqa: E402
+from linear_probing import LinearProbingTable  # noqa: E402
 from shortener import MAX_URL_LENGTH, Shortener  # noqa: E402
 
 
 class ShortenerCases:
-    """단축기 테스트. 아래 클래스가 make_table 을 정한다 (테이블을 바꿔 끼울 수 있게)."""
+    """두 테이블에서 똑같이 돌리는 단축기 테스트. 아래 두 클래스가 make_table 을 정한다."""
 
     def make(self):
         return Shortener(self.make_table())
@@ -155,6 +156,11 @@ class TestShortenerWithChaining(ShortenerCases, unittest.TestCase):
 
     def test_default_table_is_chaining(self):
         self.assertIsInstance(Shortener().table, HashTable)
+
+
+class TestShortenerWithLinearProbing(ShortenerCases, unittest.TestCase):
+    def make_table(self):
+        return LinearProbingTable()
 
 
 if __name__ == "__main__":
