@@ -148,7 +148,22 @@ class HashTable:
                 yield node.key, node.value
                 node = node.next
 
-    # ---- 확인용 --------------------------------------------------------------
+    # ---- 실험과 화면용 ------------------------------------------------------
+    def probe_count(self, key):
+        """key 를 찾을 때 비교한 노드 수. 성공이면 몇 번째 노드인지, 실패면 그 칸 리스트의 길이.
+
+        빈 칸도 한 번은 들여다본 것이므로 1로 센다.
+        """
+        i = self.index_of(key)
+        count = 0
+        node = self._heads[i]
+        while node is not None:
+            count += 1
+            if node.key == key:
+                return count
+            node = node.next
+        return max(count, 1)
+
     def chain(self, i):
         """i 번 칸의 연결 리스트를 (key, value) 목록으로."""
         out = []
