@@ -123,5 +123,21 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(resp.status, 404)
 
 
+    def test_slide_urls_show_collisions_on_both_tables(self):
+        urls = ("https://www.yonsei.ac.kr", "https://learnus.yonsei.ac.kr", "https://docs.python.org/3/",
+                "https://www.python.org", "https://github.com", "https://lec-algorithm.github.io/lecture/",
+                "https://portal.yonsei.ac.kr", "https://library.yonsei.ac.kr")
+        for u in urls:
+            self.request("POST", "/shorten", {"url": u})
+            self.request("POST", "/linear/shorten", {"url": u})
+        _, data = self.request("GET", "/table")
+        self.assertIn("칸 수 M <b>11</b>", data)
+        self.assertEqual(data.count('<td class="cnt">노드 2개</td>'), 3)  # 4, 6, 9번 칸
+        _, data = self.request("GET", "/linear/table")
+        self.assertIn("칸 수 M <b>11</b>", data)
+        self.assertIn("밀려남", data)
+        # portal 은 원래 자리 9 -> 9, 10 이 차 있어 0번 칸으로 넘어간다
+        self.assertIn("들여다본 칸: 9 → 10 → 0 (3칸)", data)
+
 if __name__ == "__main__":
     unittest.main()
