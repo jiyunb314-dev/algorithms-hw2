@@ -122,6 +122,23 @@ class TestChaining(unittest.TestCase):
             t.remove("https://b.com")
         self.assertEqual(len(t), 1)
 
+    def test_probe_count(self):
+        t = HashTable(capacity=11, max_load=None)
+        keys = colliding_keys(11, 3)
+        for k in keys:
+            t.put(k, k)
+        self.assertEqual([t.probe_count(k) for k in keys], [1, 2, 3])
+        # 같은 칸에 있는 없는 키: 리스트 길이만큼 비교한다
+        i = horner(keys[0], 11)
+        n = 0
+        while horner("https://missing%d.com" % n, 11) != i:
+            n += 1
+        self.assertEqual(t.probe_count("https://missing%d.com" % n), 3)
+
+    def test_probe_count_empty_bucket_is_zero(self):
+        t = HashTable(capacity=11, max_load=None)
+        self.assertEqual(t.probe_count("https://nothing.here"), 0)
+
 
 class TestResize(unittest.TestCase):
     def test_grows_to_prime_when_load_exceeds_one(self):
