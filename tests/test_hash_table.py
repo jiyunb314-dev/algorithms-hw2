@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-from hash_table import HashTable, horner, next_prime  # noqa: E402
+from hash_table import HashTable, horner, horner_steps, next_prime  # noqa: E402
 
 
 def colliding_keys(m, count, prefix="https://k"):
@@ -43,6 +43,12 @@ class TestHorner(unittest.TestCase):
         values = [horner(w, 97) for w in ("stop", "pots", "tops", "spot", "opts", "post")]
         self.assertGreater(len(sorted(values)), 1)
         self.assertNotEqual(horner("stop", 97), horner("pots", 97))
+
+    def test_steps_end_at_index(self):
+        steps = horner_steps("https://github.com", 11)
+        self.assertEqual(len(steps), len("https://github.com"))
+        self.assertEqual(steps[-1][3], horner("https://github.com", 11))
+        self.assertEqual(steps[0][2], 0)
 
     def test_next_prime(self):
         self.assertEqual(next_prime(22), 23)

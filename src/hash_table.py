@@ -18,6 +18,17 @@ def horner(key, m):
     return h
 
 
+def horner_steps(key, m):
+    """/table 화면용 계산 근거. (글자, 글자 코드, 이전 h, 새 h) 의 목록."""
+    steps = []
+    h = 0
+    for ch in key:
+        new_h = (R * h + ord(ch)) % m
+        steps.append((ch, ord(ch), h, new_h))
+        h = new_h
+    return steps
+
+
 def is_prime(n):
     if n < 2:
         return False
