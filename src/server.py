@@ -8,6 +8,10 @@
     POST /shorten           줄이기 -> 짧은 링크를 보여 주는 화면
     GET  /r/<코드>           원래 주소로 302 이동 (없는 코드는 404)
     GET  /table             체이닝 해시 테이블: 칸마다 연결 리스트, 노드마다 호너 해시 계산 근거
+    GET  /linear            선형 탐지 단축기 (과제)
+    POST /linear/shorten
+    GET  /linear/r/<코드>
+    GET  /linear/table      선형 탐지 해시 테이블: 들여다본 칸과 계산 근거
 
 짧은 링크의 주소는 X-Forwarded-Proto, X-Forwarded-Host 를 먼저 보고, 없으면 Host 를 본다.
 Codespaces 포트 포워딩 뒤에서는 Host 가 localhost:8000 이라서 Host 만 보면
@@ -22,6 +26,7 @@ from urllib.parse import parse_qsl, quote, urlsplit
 
 from base62 import decode
 from hash_table import HashTable, R, horner, horner_steps
+from linear_probing import DELETED, LinearProbingTable
 from shortener import Shortener
 
 MAX_BODY = 16 * 1024
@@ -35,7 +40,7 @@ def esc(s):
 
 
 class Service:
-    """단축기 하나와 그 화면들. prefix 는 주소 앞부분 ('' 이면 / 바로 아래)."""
+    """단축기 하나와 그 화면들. prefix 가 '' 이면 기본(체이닝), '/linear' 면 선형 탐지."""
 
     def __init__(self, prefix, name, table_name, shortener):
         self.prefix = prefix
@@ -47,6 +52,8 @@ class Service:
 
 def make_services():
     return (
+        Service("/linear", "선형 탐지 URL 단축기", "선형 탐지 해시 테이블",
+                Shortener(LinearProbingTable())),
         Service("", "URL 단축기", "체이닝 해시 테이블", Shortener(HashTable())),
     )
 
@@ -93,6 +100,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
 .strip span{width:16px;height:16px;border-radius:2px;background:#e4e7ec;font-size:9px;
   color:#fff;display:flex;align-items:center;justify-content:center}
 .strip .c1{background:#7fa3ef}.strip .c2{background:#3f6fd8}.strip .c3{background:#1d3f91}
+.strip .d{background:#c9a227}
 table.ht{border-collapse:collapse;width:100%;background:#fff}
 table.ht th,table.ht td{border:1px solid #dde1e7;padding:6px 8px;vertical-align:top;text-align:left}
 table.ht th{background:#eef1f5;font-size:13px}
@@ -100,11 +108,13 @@ td.idx{font-weight:700;width:44px}
 td.cnt{width:70px;color:#5a6372;font-size:13px}
 .chain{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 4px}
 .node{border:1px solid #9fb0c8;border-radius:6px;padding:6px 9px;background:#fbfcfe;max-width:330px}
+.node.moved{border-color:#c9a227;background:#fffaf0}
 .node .k{word-break:break-all}
 .arrow{margin-top:24px;color:#5a6372}
 .null{margin-top:24px;color:#8a93a3;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .empty{color:#8a93a3}
 td>.null{margin-top:0;display:inline-block}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#f3e2a6;color:#6b5200;margin-left:4px}
 details{margin-top:4px}
 details summary{cursor:pointer;color:#2353c9;font-size:13px}
 details ol{margin:6px 0 0;padding-left:28px}
@@ -114,8 +124,10 @@ details li{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1
 
 def nav_html(active):
     links = (
-        ("/", "홈"),
-        ("/table", "해시 테이블"),
+        ("/", "기본 홈"),
+        ("/table", "기본 해시 테이블"),
+        ("/linear", "선형 탐지 홈"),
+        ("/linear/table", "선형 탐지 테이블"),
     )
     parts = []
     for href, label in links:
@@ -231,13 +243,65 @@ def chaining_table_body(svc, base):
     return "".join(body)
 
 
+def linear_table_body(svc, base):
+    t = svc.shortener.table
+    m = t.capacity
+    n = len(t)
+    rows = []
+    strip = []
+    deleted = 0
+    for i in range(m):
+        s = t.slot(i)
+        if s is None:
+            strip.append('<span title="%d번 칸: 빈 칸"></span>' % i)
+            rows.append('<tr id="slot-%d"><td class="idx">%d</td><td class="cnt">빈 칸</td>'
+                        '<td><span class="empty">비어 있음</span></td></tr>' % (i, i))
+            continue
+        if s is DELETED:
+            deleted += 1
+            strip.append('<span class="d" title="%d번 칸: 지운 자리"></span>' % i)
+            rows.append('<tr id="slot-%d"><td class="idx">%d</td><td class="cnt">지운 자리</td>'
+                        '<td><span class="empty">지운 자리 표시 (탐색은 지나감)</span></td></tr>' % (i, i))
+            continue
+        key, code = s
+        path = t.probe_path(key)
+        home = path[0]
+        moved = len(path) > 1
+        strip.append('<span class="%s" title="%d번 칸: %s">%s</span>'
+                     % ("c3" if moved else "c1", i, esc(key), ""))
+        path_txt = " → ".join(str(p) for p in path)
+        extra = ("<div>원래 자리: %d번 칸%s</div><div>들여다본 칸: %s (%d칸)</div>"
+                 % (home, '<span class="badge">밀려남 +%d</span>' % (len(path) - 1) if moved else "",
+                    path_txt, len(path)))
+        rows.append('<tr id="slot-%d"><td class="idx">%d</td><td class="cnt">키</td><td>%s</td></tr>'
+                    % (i, i, node_box(key, code, base, svc.prefix, m, extra, moved)))
+    clusters = t.clusters()
+    ml = t.max_load
+    body = [
+        "<h1>%s</h1>" % esc(svc.table_name),
+        '<p class="note">원래 자리 h(URL) = 호너 해시값입니다. 그 칸이 차 있으면 다음 칸으로 넘어가며 '
+        "빈 칸을 찾습니다 (마지막 칸 다음은 0번 칸). 노란 테두리는 원래 자리에서 밀려난 키입니다. "
+        "차 있는 칸이 길게 이어진 덩어리(1차 군집)가 생기면 들여다볼 칸이 늘어납니다.</p>",
+        '<div class="stats"><span>칸 수 M <b>%d</b></span><span>키 n <b>%d</b></span>'
+        "<span>지운 자리 <b>%d</b></span><span>적재율 n/M <b>%.2f</b></span>"
+        "<span>가장 긴 덩어리 <b>%d칸</b></span><span>늘리는 기준 <b>%s</b></span></div>"
+        % (m, n, deleted, n / m, max(clusters) if clusters else 0,
+           "끔" if ml is None else "(키+지운 자리)/M > %g" % ml),
+        '<div class="strip" title="연한 파랑: 원래 자리, 진한 파랑: 밀려난 키, 노랑: 지운 자리">%s</div>'
+        % "".join(strip),
+        '<table class="ht"><tr><th>칸</th><th>상태</th><th>내용 (URL 키, 짧은 코드, 짧은 링크, 들여다본 칸)</th></tr>%s</table>'
+        % "".join(rows),
+    ]
+    return "".join(body)
+
+
 # ---- 요청 처리 ----------------------------------------------------------------
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "hw2-shortener/1.0"
 
     def pick(self):
-        """(서비스, 서비스 안의 경로)."""
+        """(서비스, 서비스 안의 경로). /linear/... 이면 선형 탐지, 나머지는 기본."""
         path = urlsplit(self.path).path
         for svc in self.server.services:
             if svc.prefix == "":
@@ -268,7 +332,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_html(200, svc.name, svc.prefix or "/", home_body(svc))
         elif rest == "/table":
             with svc.lock:
-                body = chaining_table_body(svc, self.base())
+                if svc.prefix:
+                    body = linear_table_body(svc, self.base())
+                else:
+                    body = chaining_table_body(svc, self.base())
             self.send_html(200, svc.table_name, svc.prefix + "/table", body)
         elif rest.startswith("/r/"):
             code = rest[3:]
