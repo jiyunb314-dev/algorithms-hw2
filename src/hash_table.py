@@ -150,9 +150,10 @@ class HashTable:
 
     # ---- 실험과 화면용 ------------------------------------------------------
     def probe_count(self, key):
-        """key 를 찾을 때 비교한 노드 수. 성공이면 몇 번째 노드인지, 실패면 그 칸 리스트의 길이.
+        """key 를 찾을 때 비교한 노드 수.
 
-        빈 칸도 한 번은 들여다본 것이므로 1로 센다.
+        성공: 리스트에서 key 가 몇 번째 노드인지 (1부터).
+        실패: 그 칸 리스트의 길이. 빈 칸이면 0 (비교할 노드가 없다).
         """
         i = self.index_of(key)
         count = 0
@@ -162,7 +163,7 @@ class HashTable:
             if node.key == key:
                 return count
             node = node.next
-        return max(count, 1)
+        return count
 
     def chain(self, i):
         """i 번 칸의 연결 리스트를 (key, value) 목록으로."""

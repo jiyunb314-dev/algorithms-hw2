@@ -135,6 +135,10 @@ class TestChaining(unittest.TestCase):
             n += 1
         self.assertEqual(t.probe_count("https://missing%d.com" % n), 3)
 
+    def test_probe_count_empty_bucket_is_zero(self):
+        t = HashTable(capacity=11, max_load=None)
+        self.assertEqual(t.probe_count("https://nothing.here"), 0)
+
 
 class TestResize(unittest.TestCase):
     def test_grows_to_prime_when_load_exceeds_one(self):
