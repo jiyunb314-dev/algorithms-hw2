@@ -56,6 +56,48 @@ class TestHorner(unittest.TestCase):
         self.assertEqual(next_prime(8186), 8191)
 
 
+SLIDE_URLS = (  # 슬라이드 36쪽의 URL 10개 (ftp 는 거부, yonsei 는 중복)
+    "https://www.yonsei.ac.kr", "https://learnus.yonsei.ac.kr", "ftp://files.example.com",
+    "https://docs.python.org/3/", "https://www.python.org", "https://github.com",
+    "https://www.yonsei.ac.kr", "https://lec-algorithm.github.io/lecture/",
+    "https://portal.yonsei.ac.kr", "https://library.yonsei.ac.kr",
+)
+
+
+class TestSlideCollisions(unittest.TestCase):
+    """M = 11 에서 호너 해시 때문에 실제로 충돌하는 URL들 (손으로 계산한 다항식과 비교)."""
+
+    def poly(self, key, m):
+        v = 0
+        for ch in key:
+            v = v * 31 + ord(ch)
+        return v % m
+
+    def test_horner_slots_of_slide_urls(self):
+        expect = (
+            ("https://www.yonsei.ac.kr", 4), ("https://library.yonsei.ac.kr", 4),
+            ("https://github.com", 6), ("https://lec-algorithm.github.io/lecture/", 6),
+            ("https://learnus.yonsei.ac.kr", 9), ("https://portal.yonsei.ac.kr", 9),
+            ("https://docs.python.org/3/", 7), ("https://www.python.org", 10),
+        )
+        for url, slot in expect:
+            self.assertEqual(horner(url, 11), slot, url)
+            self.assertEqual(self.poly(url, 11), slot, url)
+
+    def test_colliding_urls_share_a_chain(self):
+        t = HashTable(capacity=11)
+        for u in SLIDE_URLS:
+            if u.startswith("http"):
+                t.put(u, u)
+        self.assertEqual(t.capacity, 11)
+        self.assertEqual([k for k, _ in t.chain(4)],
+                         ["https://www.yonsei.ac.kr", "https://library.yonsei.ac.kr"])
+        self.assertEqual([k for k, _ in t.chain(6)],
+                         ["https://github.com", "https://lec-algorithm.github.io/lecture/"])
+        self.assertEqual([k for k, _ in t.chain(9)],
+                         ["https://learnus.yonsei.ac.kr", "https://portal.yonsei.ac.kr"])
+
+
 class TestHashTableBasics(unittest.TestCase):
     def test_empty(self):
         t = HashTable()

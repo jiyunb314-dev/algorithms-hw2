@@ -52,8 +52,10 @@ class Service:
 
 def make_services():
     return (
+        # 기본(체이닝)과 같은 M = 11 에서 시작한다. 기본값 0.5 로는 URL 6개째에 23칸으로 늘어
+        # 화면에서 충돌과 밀려남이 거의 보이지 않으므로, 화면용으로만 0.75 까지 채운다.
         Service("/linear", "선형 탐지 URL 단축기", "선형 탐지 해시 테이블",
-                Shortener(LinearProbingTable())),
+                Shortener(LinearProbingTable(capacity=11, max_load=0.75))),
         Service("", "URL 단축기", "체이닝 해시 테이블", Shortener(HashTable())),
     )
 
