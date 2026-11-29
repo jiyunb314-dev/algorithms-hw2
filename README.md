@@ -65,7 +65,7 @@ docker compose exec lab bash
 | `src/linear_probing.py` | 과제: 선형 탐지 `LinearProbingTable` (같은 인터페이스, 지운 자리 표시) |
 | `src/shortener.py` | 단축기. 코드 = 일련번호의 base62, 테이블은 바꿔 끼울 수 있음 |
 | `src/server.py` | `http.server` 웹 서비스. `/`, `/table`, `/linear`, `/linear/table` |
-| `tests/` | 107개 테스트. 단축기 테스트는 두 테이블 모두에서 돈다. `test_rules.py` 는 `src/` 의 dict·set·hash() 사용을 잡는다 |
+| `tests/` | 110개 테스트. 단축기 테스트는 두 테이블 모두에서 돈다. `test_rules.py` 는 `src/` 의 dict·set·hash() 사용을 잡는다 |
 | `experiments/probe_experiment.py` | 6단계: 체이닝, 적재율 0.25~4 → `results.csv`, `probe_chaining.svg` |
 | `experiments/compare_experiment.py` | 과제: 체이닝 vs 선형 탐지, 적재율 0.1~0.95 → `results_compare.csv`, `compare.svg` |
 
