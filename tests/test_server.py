@@ -108,6 +108,20 @@ class ServerTest(unittest.TestCase):
         self.assertNotIn("<script>alert(1)", data)
         self.assertIn("&lt;script&gt;", data)
 
+    def test_linear_service(self):
+        resp, data = self.request("POST", "/linear/shorten", {"url": "https://github.com"})
+        self.assertEqual(resp.status, 200)
+        self.assertIn("/linear/r/0", data)
+        resp, _ = self.request("GET", "/linear/r/0")
+        self.assertEqual(resp.getheader("Location"), "https://github.com")
+        resp, data = self.request("GET", "/linear/table")
+        self.assertEqual(resp.status, 200)
+        self.assertIn("들여다본 칸", data)
+        self.assertIn("원래 자리", data)
+        # 기본 단축기와 따로 센다
+        resp, _ = self.request("GET", "/r/0")
+        self.assertEqual(resp.status, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
